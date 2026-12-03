@@ -1,8 +1,41 @@
+import { useState } from "react";
+
+import Household from "./components/Household";
+import Members from "./components/Members";
+import Expenses from "./components/Expenses";
+
+import "./App.css";
+
 function App() {
+
+  const [
+    selectedHousehold,
+    setSelectedHousehold
+  ] = useState("");
+
   return (
-    <div>
+
+    <div className="container">
+
       <h1>HomeBudget</h1>
-      <p>Personal Finance Dashboard</p>
+
+      <Household
+        selectedHousehold={selectedHousehold}
+        setSelectedHousehold={setSelectedHousehold}
+      />
+
+      {selectedHousehold && (
+        <>
+          <Members
+            householdId={selectedHousehold}
+          />
+
+          <Expenses
+            householdId={selectedHousehold}
+          />
+        </>
+      )}
+
     </div>
   );
 }
