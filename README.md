@@ -1,34 +1,25 @@
 # HomeBudget
 
-A collaborative personal finance dashboard for households, spouses, and roommates.
-
 ## Features
 
-- User registration and login
-- Household creation and management
-- Expense tracking
-- Bill splitting
-- Budget management
-- Savings goals
-- Dashboard analytics
+- Household Management
+- Shared Expenses
+- Bill Splitting
+- Member Balances
+- Budget Tracking
 
-## Tech Stack
+## Technologies
 
-### Frontend
 - React
-- TypeScript
-
-### Backend
+- Vite
 - Node.js
 - Express
+- SQLite
 
-### Database
-- PostgreSQL
+## Setup
 
-## Project Status
+npm install
 
-🚧 In Development
+npm run dev
 
-## Author
-
-William Goslin
+node server.js

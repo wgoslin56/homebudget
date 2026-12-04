@@ -19,3 +19,10 @@ Frontend
 REST API
 ↓
 PostgreSQL Database
+
+
+React Frontend
+ ↓
+Express Backend
+ ↓
+SQLite Database
