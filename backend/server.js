@@ -135,6 +135,83 @@ app.get("/households", (req, res) => {
 
 });
 
+// Delete Household
+app.delete("/households/:id", (req, res) => {
+
+  const householdId = req.params.id;
+
+  // First get all expense IDs for this household
+  db.all(
+    `
+    SELECT id
+    FROM expenses
+    WHERE household_id = ?
+    `,
+    [householdId],
+
+    (err, expenses) => {
+
+      if (err) {
+        return res.status(500).json(err);
+      }
+
+      // Delete expense shares
+      expenses.forEach((expense) => {
+
+        db.run(
+          `
+          DELETE FROM expense_shares
+          WHERE expense_id = ?
+          `,
+          [expense.id]
+        );
+
+      });
+
+      // Delete expenses
+      db.run(
+        `
+        DELETE FROM expenses
+        WHERE household_id = ?
+        `,
+        [householdId]
+      );
+
+      // Delete members
+      db.run(
+        `
+        DELETE FROM household_members
+        WHERE household_id = ?
+        `,
+        [householdId]
+      );
+
+      // Delete household
+      db.run(
+        `
+        DELETE FROM households
+        WHERE id = ?
+        `,
+        [householdId],
+
+        function (err) {
+
+          if (err) {
+            return res.status(500).json(err);
+          }
+
+          res.json({
+            success: true,
+            householdDeleted: householdId
+          });
+        }
+      );
+
+    }
+  );
+
+});
+
 // =========================================
 // MEMBERS
 // =========================================

@@ -24,7 +24,9 @@ function Household({
     };
 
   useEffect(() => {
+
     loadHouseholds();
+
   }, []);
 
   const createHousehold =
@@ -32,12 +34,41 @@ function Household({
 
       e.preventDefault();
 
+      if (!name) return;
+
       await axios.post(
         "http://localhost:5000/households",
-        { name }
+        {
+          name
+        }
       );
 
       setName("");
+
+      loadHouseholds();
+    };
+
+  const deleteHousehold =
+    async () => {
+
+      if (!selectedHousehold) {
+        return;
+      }
+
+      const confirmed =
+        window.confirm(
+          "Delete this household and ALL associated members and expenses?"
+        );
+
+      if (!confirmed) {
+        return;
+      }
+
+      await axios.delete(
+        `http://localhost:5000/households/${selectedHousehold}`
+      );
+
+      setSelectedHousehold("");
 
       loadHouseholds();
     };
@@ -60,7 +91,7 @@ function Household({
           placeholder="Household Name"
         />
 
-        <button>
+        <button type="submit">
           Create Household
         </button>
 
@@ -100,7 +131,26 @@ function Household({
 
       </select>
 
+      {selectedHousehold && (
+
+        <button
+          onClick={deleteHousehold}
+          style={{
+            marginLeft: "10px",
+            backgroundColor: "#d9534f",
+            color: "white",
+            border: "none",
+            padding: "10px",
+            borderRadius: "5px"
+          }}
+        >
+          Delete Household
+        </button>
+
+      )}
+
     </div>
+
   );
 }
 
