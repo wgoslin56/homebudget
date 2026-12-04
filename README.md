@@ -16,10 +16,36 @@
 - Express
 - SQLite
 
-## Setup
 
+# Setup
+
+## Clone Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/homebudget.git
+cd homebudget
+```
+
+## Backend
+
+```bash
+cd backend
 npm install
-
-npm run dev
-
 node server.js
+```
+
+Backend runs at:
+
+http://localhost:5000
+
+## Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend runs at:
+
+http://localhost:5173
