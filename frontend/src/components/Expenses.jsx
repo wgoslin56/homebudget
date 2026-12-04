@@ -52,6 +52,7 @@ function Expenses({ householdId }) {
       !form.category ||
       !form.paid_by
     ) {
+      alert("Please complete all fields.");
       return;
     }
 
@@ -78,6 +79,12 @@ function Expenses({ householdId }) {
 
   const deleteExpense = async (id) => {
 
+    const confirmed = window.confirm(
+      "Delete this bill?"
+    );
+
+    if (!confirmed) return;
+
     await axios.delete(
       `http://localhost:5000/expenses/${id}`
     );
@@ -91,7 +98,13 @@ function Expenses({ householdId }) {
     0
   );
 
+  const averageExpense =
+    expenses.length > 0
+      ? total / expenses.length
+      : 0;
+
   return (
+
     <div>
 
       <h2>Expenses</h2>
@@ -109,8 +122,13 @@ function Expenses({ householdId }) {
         </div>
 
         <div className="stat-card">
-          <h3>Expenses</h3>
+          <h3>Total Bills</h3>
           <p>{expenses.length}</p>
+        </div>
+
+        <div className="stat-card">
+          <h3>Average Bill</h3>
+          <p>${averageExpense.toFixed(2)}</p>
         </div>
 
       </div>
@@ -151,8 +169,9 @@ function Expenses({ householdId }) {
             })
           }
         >
+
           <option value="">
-            Select Category
+            Category
           </option>
 
           <option value="Rent">
@@ -232,8 +251,10 @@ function Expenses({ householdId }) {
             </h4>
 
             <p>
-              Amount:
-              ${Number(expense.amount).toFixed(2)}
+              Amount: $
+              {Number(
+                expense.amount
+              ).toFixed(2)}
             </p>
 
             <p>
@@ -252,8 +273,15 @@ function Expenses({ householdId }) {
               onClick={() =>
                 deleteExpense(expense.id)
               }
+              style={{
+                backgroundColor: "#d9534f",
+                color: "white",
+                border: "none",
+                padding: "8px",
+                borderRadius: "5px"
+              }}
             >
-              Delete
+              Delete Bill
             </button>
 
           </div>

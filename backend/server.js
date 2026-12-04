@@ -15,8 +15,6 @@ const db = new sqlite3.Database("./database.db");
 // =========================================
 
 db.serialize(() => {
-
-  // Households
   db.run(`
     CREATE TABLE IF NOT EXISTS households (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,7 +22,6 @@ db.serialize(() => {
     )
   `);
 
-  // Members
   db.run(`
     CREATE TABLE IF NOT EXISTS household_members (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,7 +33,6 @@ db.serialize(() => {
     )
   `);
 
-  // Expenses
   db.run(`
     CREATE TABLE IF NOT EXISTS expenses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +47,6 @@ db.serialize(() => {
     )
   `);
 
-  // Expense Shares
   db.run(`
     CREATE TABLE IF NOT EXISTS expense_shares (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,7 +57,6 @@ db.serialize(() => {
       REFERENCES expenses(id)
     )
   `);
-
 });
 
 // =========================================
@@ -70,18 +64,14 @@ db.serialize(() => {
 // =========================================
 
 app.get("/", (req, res) => {
-
   res.send("HomeBudget API Running");
-
 });
 
 // =========================================
 // HOUSEHOLDS
 // =========================================
 
-// Create Household
 app.post("/households", (req, res) => {
-
   const { name } = req.body;
 
   if (!name) {
@@ -96,9 +86,7 @@ app.post("/households", (req, res) => {
     VALUES(?)
     `,
     [name],
-
     function (err) {
-
       if (err) {
         return res.status(500).json(err);
       }
@@ -109,12 +97,9 @@ app.post("/households", (req, res) => {
       });
     }
   );
-
 });
 
-// Get All Households
 app.get("/households", (req, res) => {
-
   db.all(
     `
     SELECT *
@@ -122,9 +107,7 @@ app.get("/households", (req, res) => {
     ORDER BY id DESC
     `,
     [],
-
     (err, rows) => {
-
       if (err) {
         return res.status(500).json(err);
       }
@@ -132,15 +115,11 @@ app.get("/households", (req, res) => {
       res.json(rows);
     }
   );
-
 });
 
-// Delete Household
 app.delete("/households/:id", (req, res) => {
-
   const householdId = req.params.id;
 
-  // First get all expense IDs for this household
   db.all(
     `
     SELECT id
@@ -148,77 +127,65 @@ app.delete("/households/:id", (req, res) => {
     WHERE household_id = ?
     `,
     [householdId],
-
     (err, expenses) => {
-
       if (err) {
         return res.status(500).json(err);
       }
 
-      // Delete expense shares
-      expenses.forEach((expense) => {
+      db.serialize(() => {
+        expenses.forEach((expense) => {
+          db.run(
+            `
+            DELETE FROM expense_shares
+            WHERE expense_id = ?
+            `,
+            [expense.id]
+          );
+        });
 
         db.run(
           `
-          DELETE FROM expense_shares
-          WHERE expense_id = ?
+          DELETE FROM expenses
+          WHERE household_id = ?
           `,
-          [expense.id]
+          [householdId]
         );
 
-      });
+        db.run(
+          `
+          DELETE FROM household_members
+          WHERE household_id = ?
+          `,
+          [householdId]
+        );
 
-      // Delete expenses
-      db.run(
-        `
-        DELETE FROM expenses
-        WHERE household_id = ?
-        `,
-        [householdId]
-      );
+        db.run(
+          `
+          DELETE FROM households
+          WHERE id = ?
+          `,
+          [householdId],
+          function (err) {
+            if (err) {
+              return res.status(500).json(err);
+            }
 
-      // Delete members
-      db.run(
-        `
-        DELETE FROM household_members
-        WHERE household_id = ?
-        `,
-        [householdId]
-      );
-
-      // Delete household
-      db.run(
-        `
-        DELETE FROM households
-        WHERE id = ?
-        `,
-        [householdId],
-
-        function (err) {
-
-          if (err) {
-            return res.status(500).json(err);
+            res.json({
+              success: true,
+              rowsDeleted: this.changes
+            });
           }
-
-          res.json({
-            success: true,
-            householdDeleted: householdId
-          });
-        }
-      );
-
+        );
+      });
     }
   );
-
 });
 
 // =========================================
 // MEMBERS
 // =========================================
 
-// Add Member
 app.post("/members", (req, res) => {
-
   const {
     household_id,
     member_name,
@@ -250,9 +217,7 @@ app.post("/members", (req, res) => {
       member_name,
       role
     ],
-
     function (err) {
-
       if (err) {
         return res.status(500).json(err);
       }
@@ -265,43 +230,52 @@ app.post("/members", (req, res) => {
       });
     }
   );
-
 });
 
-// Get Members For Household
-app.get(
-  "/households/:id/members",
-  (req, res) => {
-
-    db.all(
-      `
-      SELECT *
-      FROM household_members
-      WHERE household_id = ?
-      ORDER BY id ASC
-      `,
-      [req.params.id],
-
-      (err, rows) => {
-
-        if (err) {
-          return res.status(500).json(err);
-        }
-
-        res.json(rows);
+app.get("/households/:id/members", (req, res) => {
+  db.all(
+    `
+    SELECT *
+    FROM household_members
+    WHERE household_id = ?
+    ORDER BY id ASC
+    `,
+    [req.params.id],
+    (err, rows) => {
+      if (err) {
+        return res.status(500).json(err);
       }
-    );
 
-  }
-);
+      res.json(rows);
+    }
+  );
+});
+
+app.delete("/members/:id", (req, res) => {
+  db.run(
+    `
+    DELETE FROM household_members
+    WHERE id = ?
+    `,
+    [req.params.id],
+    function (err) {
+      if (err) {
+        return res.status(500).json(err);
+      }
+
+      res.json({
+        success: true,
+        deletedRows: this.changes
+      });
+    }
+  );
+});
 
 // =========================================
 // EXPENSES
 // =========================================
 
-// Create Expense
 app.post("/expenses", (req, res) => {
-
   const {
     household_id,
     description,
@@ -340,9 +314,7 @@ app.post("/expenses", (req, res) => {
       category,
       paid_by
     ],
-
     function (err) {
-
       if (err) {
         return res.status(500).json(err);
       }
@@ -356,29 +328,22 @@ app.post("/expenses", (req, res) => {
         WHERE household_id = ?
         `,
         [household_id],
-
         (err, members) => {
-
           if (err) {
             return res.status(500).json(err);
           }
 
           if (members.length === 0) {
-
             return res.json({
-              expenseId,
-              message:
-                "Expense created but no members found."
+              expenseId
             });
-
           }
 
           const share =
             Number(amount) /
             members.length;
 
-          members.forEach(member => {
-
+          members.forEach((member) => {
             db.run(
               `
               INSERT INTO expense_shares
@@ -395,30 +360,20 @@ app.post("/expenses", (req, res) => {
                 share
               ]
             );
-
           });
 
           res.json({
             expenseId,
-            description,
-            totalAmount: amount,
-            paidBy: paid_by,
-            splitBetween: members.length,
             amountPerMember:
               share.toFixed(2)
           });
-
         }
       );
-
     }
   );
-
 });
 
-// Get All Expenses
 app.get("/expenses", (req, res) => {
-
   db.all(
     `
     SELECT *
@@ -426,9 +381,7 @@ app.get("/expenses", (req, res) => {
     ORDER BY id DESC
     `,
     [],
-
     (err, rows) => {
-
       if (err) {
         return res.status(500).json(err);
       }
@@ -436,150 +389,111 @@ app.get("/expenses", (req, res) => {
       res.json(rows);
     }
   );
-
 });
 
-// Get Expenses For Household
-app.get(
-  "/households/:id/expenses",
-  (req, res) => {
-
-    db.all(
-      `
-      SELECT *
-      FROM expenses
-      WHERE household_id = ?
-      ORDER BY id DESC
-      `,
-      [req.params.id],
-
-      (err, rows) => {
-
-        if (err) {
-          return res.status(500).json(err);
-        }
-
-        res.json(rows);
+app.get("/households/:id/expenses", (req, res) => {
+  db.all(
+    `
+    SELECT *
+    FROM expenses
+    WHERE household_id = ?
+    ORDER BY id DESC
+    `,
+    [req.params.id],
+    (err, rows) => {
+      if (err) {
+        return res.status(500).json(err);
       }
-    );
 
-  }
-);
+      res.json(rows);
+    }
+  );
+});
 
-// Delete Expense
-app.delete(
-  "/expenses/:id",
-  (req, res) => {
+app.delete("/expenses/:id", (req, res) => {
+  const expenseId = req.params.id;
 
-    const expenseId = req.params.id;
-
+  db.serialize(() => {
     db.run(
       `
       DELETE FROM expense_shares
       WHERE expense_id = ?
       `,
-      [expenseId],
-
-      function () {
-
-        db.run(
-          `
-          DELETE FROM expenses
-          WHERE id = ?
-          `,
-          [expenseId],
-
-          function (err) {
-
-            if (err) {
-              return res.status(500).json(err);
-            }
-
-            res.json({
-              success: true,
-              deletedRows:
-                this.changes
-            });
-          }
-        );
-
-      }
+      [expenseId]
     );
 
-  }
-);
+    db.run(
+      `
+      DELETE FROM expenses
+      WHERE id = ?
+      `,
+      [expenseId],
+      function (err) {
+        if (err) {
+          return res.status(500).json(err);
+        }
+
+        res.json({
+          success: true,
+          deletedRows: this.changes
+        });
+      }
+    );
+  });
+});
 
 // =========================================
 // EXPENSE SHARES
 // =========================================
 
-// Get Expense Shares
-app.get(
-  "/expenses/:id/shares",
-  (req, res) => {
-
-    db.all(
-      `
-      SELECT *
-      FROM expense_shares
-      WHERE expense_id = ?
-      `,
-      [req.params.id],
-
-      (err, rows) => {
-
-        if (err) {
-          return res.status(500).json(err);
-        }
-
-        res.json(rows);
+app.get("/expenses/:id/shares", (req, res) => {
+  db.all(
+    `
+    SELECT *
+    FROM expense_shares
+    WHERE expense_id = ?
+    `,
+    [req.params.id],
+    (err, rows) => {
+      if (err) {
+        return res.status(500).json(err);
       }
-    );
 
-  }
-);
+      res.json(rows);
+    }
+  );
+});
 
-// Household Balances
-app.get(
-  "/households/:id/balances",
-  (req, res) => {
-
-    db.all(
-      `
-      SELECT
-        member_name,
-        SUM(amount_owed) AS total_owed
-      FROM expense_shares
-      WHERE expense_id IN (
-        SELECT id
-        FROM expenses
-        WHERE household_id = ?
-      )
-      GROUP BY member_name
-      `,
-      [req.params.id],
-
-      (err, rows) => {
-
-        if (err) {
-          return res.status(500).json(err);
-        }
-
-        res.json(rows);
+app.get("/households/:id/balances", (req, res) => {
+  db.all(
+    `
+    SELECT
+      member_name,
+      ROUND(SUM(amount_owed), 2) AS total_owed
+    FROM expense_shares
+    WHERE expense_id IN (
+      SELECT id
+      FROM expenses
+      WHERE household_id = ?
+    )
+    GROUP BY member_name
+    ORDER BY member_name
+    `,
+    [req.params.id],
+    (err, rows) => {
+      if (err) {
+        return res.status(500).json(err);
       }
-    );
 
-  }
-);
+      res.json(rows);
+    }
+  );
+});
 
 // =========================================
 // START SERVER
 // =========================================
 
 app.listen(PORT, () => {
-
-  console.log(
-    `Server running on port ${PORT}`
-  );
-
+  console.log(`Server running on port ${PORT}`);
 });

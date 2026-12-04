@@ -6,35 +6,32 @@ function Household({
   setSelectedHousehold
 }) {
 
-  const [households, setHouseholds] =
-    useState([]);
+  const [households, setHouseholds] = useState([]);
+  const [name, setName] = useState("");
 
-  const [name, setName] =
-    useState("");
+  const loadHouseholds = async () => {
 
-  const loadHouseholds =
-    async () => {
+    const response = await axios.get(
+      "http://localhost:5000/households"
+    );
 
-      const response =
-        await axios.get(
-          "http://localhost:5000/households"
-        );
-
-      setHouseholds(response.data);
-    };
+    setHouseholds(response.data);
+  };
 
   useEffect(() => {
-
     loadHouseholds();
-
   }, []);
 
-  const createHousehold =
-    async (e) => {
+  const createHousehold = async (e) => {
 
-      e.preventDefault();
+    e.preventDefault();
 
-      if (!name) return;
+    if (!name.trim()) {
+      alert("Please enter a household name.");
+      return;
+    }
+
+    try {
 
       await axios.post(
         "http://localhost:5000/households",
@@ -45,24 +42,37 @@ function Household({
 
       setName("");
 
-      loadHouseholds();
-    };
+      await loadHouseholds();
 
-  const deleteHousehold =
-    async () => {
+    } catch (error) {
 
-      if (!selectedHousehold) {
-        return;
-      }
+      console.error(error);
 
-      const confirmed =
-        window.confirm(
-          "Delete this household and ALL associated members and expenses?"
-        );
+      alert(
+        "Unable to create household."
+      );
 
-      if (!confirmed) {
-        return;
-      }
+    }
+  };
+
+  const deleteHousehold = async () => {
+
+    if (!selectedHousehold) {
+      alert(
+        "Please select a household first."
+      );
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Delete this household and ALL associated members, bills, balances, and expense shares?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
 
       await axios.delete(
         `http://localhost:5000/households/${selectedHousehold}`
@@ -70,8 +80,23 @@ function Household({
 
       setSelectedHousehold("");
 
-      loadHouseholds();
-    };
+      await loadHouseholds();
+
+      alert(
+        "Household deleted successfully."
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to delete household."
+      );
+
+    }
+
+  };
 
   return (
 
@@ -84,11 +109,14 @@ function Household({
       <form onSubmit={createHousehold}>
 
         <input
+          type="text"
+          placeholder="New Household Name"
           value={name}
           onChange={(e) =>
-            setName(e.target.value)
+            setName(
+              e.target.value
+            )
           }
-          placeholder="Household Name"
         />
 
         <button type="submit">
@@ -121,9 +149,7 @@ function Household({
               key={household.id}
               value={household.id}
             >
-
               {household.name}
-
             </option>
 
           )
@@ -140,14 +166,54 @@ function Household({
             backgroundColor: "#d9534f",
             color: "white",
             border: "none",
-            padding: "10px",
-            borderRadius: "5px"
+            padding: "10px 15px",
+            borderRadius: "5px",
+            cursor: "pointer"
           }}
         >
           Delete Household
         </button>
 
       )}
+
+      <div
+        style={{
+          marginTop: "20px"
+        }}
+      >
+
+        <h3>
+          Existing Households
+        </h3>
+
+        {households.length === 0 ? (
+
+          <p>
+            No households created.
+          </p>
+
+        ) : (
+
+          households.map(
+            (household) => (
+
+              <div
+                key={household.id}
+                className="household-card"
+              >
+
+                <strong>
+                  {household.name}
+                </strong>
+
+              </div>
+
+            )
+          )
+
+        )}
+
+      </div>
 
     </div>
 

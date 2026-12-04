@@ -14,10 +14,9 @@ function Members({ householdId }) {
 
     if (!householdId) return;
 
-    const response =
-      await axios.get(
-        `http://localhost:5000/households/${householdId}/members`
-      );
+    const response = await axios.get(
+      `http://localhost:5000/households/${householdId}/members`
+    );
 
     setMembers(response.data);
   };
@@ -29,6 +28,10 @@ function Members({ householdId }) {
   const addMember = async (e) => {
 
     e.preventDefault();
+
+    if (!form.member_name || !form.role) {
+      return;
+    }
 
     await axios.post(
       "http://localhost:5000/members",
@@ -47,84 +50,110 @@ function Members({ householdId }) {
     loadMembers();
   };
 
-  return (
+  const deleteMember = async (id) => {
 
+    const confirmed = window.confirm(
+      "Delete this member?"
+    );
+
+    if (!confirmed) return;
+
+    await axios.delete(
+      `http://localhost:5000/members/${id}`
+    );
+
+    loadMembers();
+  };
+
+  return (
     <div>
 
-      <h2>Members</h2>
+      <h2>Household Members</h2>
 
-      {householdId && (
+      <form onSubmit={addMember}>
 
-        <form onSubmit={addMember}>
+        <input
+          placeholder="Member Name"
+          value={form.member_name}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              member_name: e.target.value
+            })
+          }
+        />
 
-          <input
-            placeholder="Member Name"
-            value={form.member_name}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                member_name: e.target.value
-              })
+        <select
+          value={form.role}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              role: e.target.value
+            })
+          }
+        >
+
+          <option value="">
+            Select Role
+          </option>
+
+          <option value="Owner">
+            Owner
+          </option>
+
+          <option value="Spouse">
+            Spouse
+          </option>
+
+          <option value="Roommate">
+            Roommate
+          </option>
+
+          <option value="Child">
+            Child
+          </option>
+
+        </select>
+
+        <button type="submit">
+          Add Member
+        </button>
+
+      </form>
+
+      {members.map((member) => (
+
+        <div
+          key={member.id}
+          className="member-card"
+        >
+
+          <h4>
+            {member.member_name}
+          </h4>
+
+          <p>
+            Role: {member.role}
+          </p>
+
+          <button
+            onClick={() =>
+              deleteMember(member.id)
             }
-          />
-
-          <select
-            value={form.role}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                role: e.target.value
-              })
-            }
+            style={{
+              backgroundColor: "#d9534f",
+              color: "white",
+              border: "none",
+              padding: "8px",
+              borderRadius: "5px"
+            }}
           >
-            <option value="">
-              Select Role
-            </option>
-
-            <option value="Owner">
-              Owner
-            </option>
-
-            <option value="Spouse">
-              Spouse
-            </option>
-
-            <option value="Roommate">
-              Roommate
-            </option>
-
-          </select>
-
-          <button type="submit">
-            Add Member
+            Delete Member
           </button>
 
-        </form>
+        </div>
 
-      )}
-
-      <div>
-
-        {members.map((member) => (
-
-          <div
-            key={member.id}
-            className="member-card"
-          >
-
-            <strong>
-              {member.member_name}
-            </strong>
-
-            <p>
-              {member.role}
-            </p>
-
-          </div>
-
-        ))}
-
-      </div>
+      ))}
 
     </div>
   );
